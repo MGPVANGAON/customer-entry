@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b4f6c"><meta name="mobile-web-app-capable" content="yes">
+<title>Customer Entry (mobile)</title>
+<style>:root{--b:#0b4f6c;--bg:#f2f5f8;--card:#fff;--tx:#1f2933;--mu:#5f6b76;--ln:#d6dee6;--ok:#1d7a3a;--err:#b42318;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:var(--b);color:#fff}
+header .sub{font-size:12px;opacity:.85}.sp{flex:1}
+main{padding:12px 12px calc(84px + env(safe-area-inset-bottom,0px));max-width:720px;margin:0 auto}
+nav#bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:#fff;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav#bar button{flex:1;border:0;background:none;padding:8px 0 10px;font-size:20px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav#bar button span{font-size:12px}nav#bar button.on{color:var(--b);font-weight:600}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin:0 0 10px}h3{font-size:14px;margin:0;color:var(--b)}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 0}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;color:var(--tx);background:#fff;border:1px solid var(--ln);border-radius:8px;padding:10px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--b);outline-offset:-1px}
+textarea{min-height:70px;resize:vertical}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;background:var(--b);color:#fff;font:inherit;font-weight:600;padding:12px 16px;cursor:pointer}
+.btn.o{background:#fff;color:var(--b);border:1px solid var(--b)}.btn.w{width:100%}.btn.sm{padding:7px 12px;font-size:14px}.btn[disabled]{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>.btn{flex:1}
+.mu{color:var(--mu)}.err{color:var(--err);font-size:14px;min-height:1em}
+.ban{background:#fff6dd;border:1px solid #f0d58a;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+#ban .ban{margin:12px 12px 0}
+.cl{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:8px;font:inherit;color:inherit}
+.cl b{font-size:16px}.cl .l2{font-size:13px;color:var(--mu);margin-top:2px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#e3eef4;color:var(--b);margin-left:6px}
+.tag.Closed{background:#eee;color:#666}.tag.Lead{background:#fff1d6;color:#8a5a00}
+details.sec{background:#fff;border:1px solid var(--ln);border-radius:12px;margin-bottom:10px;padding:0 14px}
+details.sec>summary{list-style:none;padding:14px 0;font-weight:600;color:var(--b);cursor:pointer;display:flex;justify-content:space-between}
+details.sec>summary::after{content:'▾'}details.sec[open]>summary::after{content:'▴'}details.sec[open]{padding-bottom:14px}
+.kv{display:grid;grid-template-columns:1fr;gap:8px}.kv div small{display:block;color:var(--mu);font-size:12px}
+.sticky{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom,0px));background:var(--bg);padding:8px 0;z-index:3}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom,0px));background:#1f2933;color:#fff;padding:10px 16px;border-radius:10px;z-index:20;max-width:92vw;font-size:14px}
+#dlg,#gate{position:fixed;inset:0;z-index:30;background:rgba(15,25,35,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+#gate{background:var(--bg)}
+#dlg[hidden],#gate[hidden]{display:none}
+#dlg .box,#gate .box{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:420px;max-height:90vh;overflow:auto}
+#dlg .box h2{margin-top:0}
+.search{position:sticky;top:58px;z-index:4;background:var(--bg);padding:4px 0 8px}
+[hidden]{display:none!important}
+</style></head><body>
+<header><div><b id="ttl">Customer Entry</b><div id="co" class="sub"></div></div><span class="sp"></span><span id="who" class="sub"></span></header>
+<div id="ban"></div><main id="main"></main>
+<nav id="bar" hidden><button data-v="list">👥<span>Customers</span></button><button data-v="new">➕<span>New</span></button><button data-v="more">☰<span>More</span></button></nav>
+<div id="toast" hidden></div><div id="dlg" hidden></div><div id="gate" hidden></div>
+<script>
+'use strict';
+const KEY='solar-cust-entry-lite-v1', SKEY='solar-suite-v1';
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10), now=()=>new Date().toISOString();
+const digits=v=>String(v||'').replace(/\D/g,''), pad=(n,w)=>String(n).padStart(w,'0'), last10=v=>digits(v).slice(-10);
+const fmtT=t=>t?new Date(t).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'';
+const STATES=["Andaman and Nicobar Islands","Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Ladakh","Lakshadweep","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Puducherry","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal"];
+/* Same fields and labels as the Business Suite's customer form, plus a private KYC group kept only here unless chosen otherwise */
+const FLD=[['name','Customer name','t','Identity'],['phone','Mobile','t','Identity'],['phone2','Alternate mobile','t','Identity'],['email','Email','t','Identity'],['contact','Contact person & designation (company / society)','t','Identity'],['refBy','Reference (referred by — name)','t','Identity'],['type','Customer type','s','Identity',['Residential','RWA / Society','Commercial','Industrial','Other']],['status','Status','s','Identity',['Lead','Active','Closed']],
+['addr','Address','t','Address'],['city','City','t','Address'],['state','State','s','Address',[['','Select state…'],...STATES.map(x=>[x,x])]],['pin','Pincode','t','Address'],['dist','Distance from our godown / office to site (km)','n','Address'],['gstin','GSTIN / PAN','t','Address'],
+['discom','DISCOM','t','Electricity connection'],['connName','Name on electricity connection (as on bill)','t','Electricity connection'],['consumer','Consumer number','t','Electricity connection'],['meter','Meter number','t','Electricity connection'],['reg','Registration number','t','Electricity connection'],['load','Sanctioned load (kW)','n','Electricity connection'],['aload','Actual / connected load (kW)','n','Electricity connection'],['phase','Connection phase','s','Electricity connection',[['','Select…'],['Single','Single phase'],['Three','Three phase']]],['powerCut','Power cut status','s','Electricity connection',[['','Select…'],['Frequent','Frequent'],['Rarely','Rarely'],['Not applicable','Not applicable']]],
+['roof','Roof type','s','Requirement for quotation',['','RCC','Metal sheet','Tin shed','Other']],['area','Shadow-free roof area (sq ft)','n','Requirement for quotation'],['bill','Average monthly bill (₹)','n','Requirement for quotation'],['units','Average monthly consumption (units = kWh)','n','Requirement for quotation'],['kw','Required capacity (kW)','n','Requirement for quotation'],['scheme','Preferred scheme','s','Requirement for quotation',[['res','Residential subsidy'],['rwa','RWA / GHS subsidy'],['non','Non-subsidy']]],['houses','Number of houses (RWA)','n','Requirement for quotation'],['reqPhase','Required system phase','s','Requirement for quotation',[['','Select…'],['Single','Single phase'],['Three','Three phase']]],['invType','Inverter type','s','Requirement for quotation',[['','Select…'],['On-grid','On-grid'],['Hybrid','Hybrid with battery'],['Hybrid-NB','Hybrid without battery']]],['ess','ESS (battery storage)','s','Requirement for quotation',[['','Select…'],['No','No'],['Yes','Yes']]],['essKwh','ESS capacity required (kWh)','n','Requirement for quotation'],['bMod','Solar module brand preference','b','Requirement for quotation'],['bInv','Inverter brand preference','b','Requirement for quotation'],['bBat','Battery brand preference','b','Requirement for quotation'],
+['loan','Loan required','s','Loan / finance',[['','Select…'],['No','No'],['Yes','Yes']]],['loanAmt','Loan amount required (₹)','n','Loan / finance'],['loanRate','Interest rate (% per year)','n','Loan / finance'],['loanYrs','Loan period (years)','n','Loan / finance'],['cibil','CIBIL score (300–900)','n','Loan / finance'],['prefBank','Preferred bank for loan','b','Loan / finance'],
+['aadhaar','Aadhaar number','t','Private KYC'],['aadhaarName','Name as on Aadhaar','t','Private KYC'],['pan','PAN (personal)','t','Private KYC'],['panName','Name as on PAN','t','Private KYC'],['bankAccName','Bank account holder name','t','Private KYC'],['bankName','Bank name & branch (for subsidy credit)','t','Private KYC'],['bankAcc','Bank account number','t','Private KYC'],['ifsc','IFSC','t','Private KYC'],
+['siteLat','Site latitude (at the roof)','n','Site location'],['siteLng','Site longitude (at the roof)','n','Site location'],['siteAcc','Location accuracy (metres)','n','Site location'],['roofLen','Roof length (m)','n','Site location'],['roofWid','Roof width (m)','n','Site location'],
+['ext','Customer ID in other software (Books / Tally / portal; separate with ;)','t','Linking and notes'],['notes','Notes','t','Linking and notes']];
+const APPV='30 Nov 2026 · 11:15';const KEYS=FLD.map(f=>f[0]), LBL=Object.fromEntries(FLD.map(f=>[f[0],f[1]]));
+const PRIV=['aadhaar','aadhaarName','pan','panName','bankAccName','bankName','bankAcc','ifsc'];
+const BANKS=['State Bank of India','Bank of Baroda','Punjab National Bank','Union Bank of India','Canara Bank','Bank of India','Central Bank of India','Indian Bank','Bank of Maharashtra','Indian Overseas Bank','UCO Bank','Punjab & Sind Bank','HDFC Bank','ICICI Bank','Axis Bank','Kotak Mahindra Bank','IDBI Bank','IndusInd Bank','Yes Bank','Federal Bank','Co-operative bank'];
+/* name check: Aadhaar, PAN, bank account and electricity connection names */
+const LK={prefBank:'bank',bMod:'mod',bInv:'inv',bBat:'bat'},LNAME={bank:'Banks',mod:'Solar module brands',inv:'Inverter brands',bat:'Battery brands'};
+const LDEF={bank:BANKS,mod:['Waaree','Adani Solar','Tata Power Solar','Vikram Solar','Premier Energies','Avaada','ReNew','RenewSys','Goldi Solar','Saatvik','Rayzon Solar','Emmvee','Loom Solar','Insolation Energy','Navitas Solar'],inv:['Sungrow','Growatt','Solis','Havells','Luminous','Polycab','Huawei','SMA','Fronius','GoodWe','Deye','Microtek','UTL','V-Guard','Enphase (micro-inverter)'],bat:['Exide','Luminous','Amaron (Amara Raja)','Okaya','Livguard','Microtek','Tata Green','Waaree','BYD','Pylontech','Deye','Dyness']};
+const listOf=key=>{S.set.lists=S.set.lists||{};if(!Array.isArray(S.set.lists[key]))S.set.lists[key]=(LDEF[key]||[]).concat(key==='bank'?(S.set.banks||[]):[]);return S.set.lists[key]};
+function emiOf(d){const P=+d.loanAmt||0,R=+d.loanRate,Y=+d.loanYrs||0;if(!(P>0)||!(Y>0)||d.loanRate===''||d.loanRate==null||!(R>=0))return null;const n=Math.round(Y*12),r=R/1200,e=r?P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1):P/n;return {emi:Math.round(e),n,tot:Math.round(e*n),int:Math.round(e*n-P)}}
+const emiTxt=d=>{const e=emiOf(d);return e?'₹ '+e.emi.toLocaleString('en-IN')+' a month for '+e.n+' months (interest ₹ '+e.int.toLocaleString('en-IN')+', total ₹ '+e.tot.toLocaleString('en-IN')+')':''};
+const emiMsg=d=>{const e=emiOf(d);return e?'<div class="ban" style="background:#eef7f1;border-color:#b7dfc3;color:#1d5b33;margin:8px 0 0"><b>Monthly instalment (EMI): ₹ '+e.emi.toLocaleString('en-IN')+'</b> for '+e.n+' months · interest ₹ '+e.int.toLocaleString('en-IN')+' · total to repay ₹ '+e.tot.toLocaleString('en-IN')+'</div>':(d.loan==='Yes'?'<p class="mu" style="margin:8px 0 0">Enter the loan amount, interest rate and period to see the monthly instalment.</p>':'')};
+const NMK=[['aadhaarName','Aadhaar'],['panName','PAN'],['bankAccName','Bank account'],['connName','Electricity connection']];
+const NTT=new Set(['MR','MRS','MS','MISS','SHRI','SRI','SHREE','SMT','KUM','KUMARI','DR','LATE','MASTER','MESSRS','MS']);
+const ntok=n=>String(n||'').toUpperCase().replace(/[^A-Z]+/g,' ').trim().split(' ').filter(t=>t&&!NTT.has(t));
+const lev=(a,b)=>{const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]};
+function nameCmp(a,b){const A=ntok(a),B=ntok(b);if(!A.length||!B.length)return '';if(A.join(' ')===B.join(' '))return 'same';if([...A].sort().join(' ')===[...B].sort().join(' '))return 'same';const [S1,L1]=A.length<=B.length?[A,B]:[B,A],used=new Set();let close=false;for(const t of S1){let i=L1.findIndex((u,j)=>!used.has(j)&&u===t);if(i<0){i=L1.findIndex((u,j)=>!used.has(j)&&(t.length===1&&u[0]===t||u.length===1&&t[0]===u||(t.length>=4&&u.length>=4&&lev(t,u)<=1)));if(i>=0)close=true}if(i<0)return 'diff';used.add(i)}return close||S1.length!==L1.length?'close':'same'}
+function nameCheck(d){const P=NMK.filter(([k])=>String(d[k]||'').trim());const diff=[],close=[];for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const r=nameCmp(d[P[i][0]],d[P[j][0]]);if(r==='diff')diff.push(P[i][1]+' “'+d[P[i][0]]+'” ≠ '+P[j][1]+' “'+d[P[j][0]]+'”');else if(r==='close')close.push(P[i][1]+' and '+P[j][1])}return {diff,close,n:P.length}}
+const nameMsg=d=>{const r=nameCheck(d);return r.diff.length?'<div class="ban" style="background:#fde7e7;border-color:#f3b4b4;color:#8a1c1c;margin:8px 0 0"><b>Names do not match:</b><br>'+r.diff.map(esc).join('<br>')+'</div>':r.close.length?'<div class="ban" style="margin:8px 0 0">Names are close but not the same (initials or a missing / misspelt part): '+esc(r.close.join('; '))+'. Please check.</div>':r.n>1?'<p class="mu" style="margin:8px 0 0">✓ The names match.</p>':''};
+const SITEK=['siteLat','siteLng','siteAcc','roofLen','roofWid'];const SUITE_KEYS=KEYS.filter(k=>!PRIV.includes(k)&&!SITEK.includes(k));
+const SENS_ALL=[['aadhaar','Aadhaar number'],['pan','PAN (personal)'],['bankAcc','Bank account number'],['ifsc','IFSC'],['bankName','Bank name & branch'],['cibil','CIBIL score'],['loanAmt','Loan amount'],['phone','Mobile'],['phone2','Alternate mobile'],['email','Email'],['consumer','Consumer number'],['gstin','GSTIN / PAN']];
+const ROLES={admin:'Admin',entry:'Entry',viewer:'Viewer'};
+const blankC=()=>{const o={};KEYS.forEach(k=>o[k]='');o.type='Residential';o.status='Lead';o.scheme='res';return o};
+const DEF=()=>({v:2,seq:1,cust:[],del:[],log:[],lseq:0,users:[],mergedAt:{},set:{sendMode:'ask',co:'',addr:'',cph:'',cmail:'',cgst:'',dev:'',sens:['aadhaar','pan','bankAcc','cibil','loanAmt'],askPw:true,hideSec:60,idle:10,sendPriv:true,privV:2,banks:[],entryDel:false,entrySync:false,syncDev:''}});
+let S=DEF(), SEC=null, DK=null, ME=null, REVEAL=false, revT=null, tab='h', D=null, edit='', sel='', find='', fst='', SORT={k:'id',d:1}, armed='', AF={u:'',c:'',a:'',f:'',t:''};
+const toast=t=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,4000)};
+/* ---------- SHA-256 (sync, for the audit chain) ---------- */
+const SHA256=(()=>{const K=[],H0=[];let n=2,c=0;const isP=x=>{for(let i=2;i*i<=x;i++)if(x%i===0)return false;return true};while(c<64){if(isP(n)){if(c<8)H0[c]=(Math.pow(n,.5)*4294967296)|0;K[c]=(Math.pow(n,1/3)*4294967296)|0;c++}n++}
+ const rr=(v,a)=>(v>>>a)|(v<<(32-a));
+ return str=>{const m=Array.from(new TextEncoder().encode(str)),l=m.length*8;m.push(128);while(m.length%64!==56)m.push(0);for(let i=7;i>=0;i--)m.push(i>=4?(Math.floor(l/4294967296)>>>(8*(i-4)))&255:(l>>>(8*i))&255);
+  let H=H0.slice();const w=new Array(64);for(let j=0;j<m.length;j+=64){for(let i=0;i<16;i++)w[i]=(m[j+4*i]<<24)|(m[j+4*i+1]<<16)|(m[j+4*i+2]<<8)|m[j+4*i+3];for(let i=16;i<64;i++){const s0=rr(w[i-15],7)^rr(w[i-15],18)^(w[i-15]>>>3),s1=rr(w[i-2],17)^rr(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0}
+   let a=H[0],b=H[1],c2=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];for(let i=0;i<64;i++){const S1=rr(e,6)^rr(e,11)^rr(e,25),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[i]+w[i])|0,S0=rr(a,2)^rr(a,13)^rr(a,22),mj=(a&b)^(a&c2)^(b&c2),t2=(S0+mj)|0;h=g;g=f;f=e;e=(d+t1)|0;d=c2;c2=b;b=a;a=(t1+t2)|0}
+   H=[a,b,c2,d,e,f,g,h].map((v,i)=>(v+H[i])|0)}return H.map(v=>(v>>>0).toString(16).padStart(8,'0')).join('')}})();
+/* ---------- crypto (AES-GCM, PBKDF2) ---------- */
+const enc=new TextEncoder(), dec=new TextDecoder();
+const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}, ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function kdf(pw,salt){const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function aenc(key,bytes){const iv=rnd(12);return {iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes))}}
+async function adec(key,o){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(o.iv)},key,ub64(o.ct)))}
+const dkKey=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+const recCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=rnd(12);return [...r].map(x=>a[x%a.length]).join('').replace(/(.{4})(?=.)/g,'$1-')};
+const normCode=v=>String(v).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1-');
+async function wrapFor(pw){const salt=rnd(16);return {salt:b64(salt),w:await aenc(await kdf(pw,salt),DK)}}
+async function unwrapWith(pw,o){return adec(await kdf(pw,ub64(o.salt)),o.w)}
+/* ---------- storage ---------- */
+let saveT=null, saving=Promise.resolve(), RO=false;
+const LOCKK='solar-cust-entry-tab', TABID=Math.random().toString(36).slice(2)+Date.now().toString(36);
+function save(){if(RO){toast('This tab is view-only — the app is open in another tab.');return}AUTOD=true;clearTimeout(saveT);saveT=setTimeout(()=>{saving=saving.then(writeNow)},150)}
+async function writeNow(){if(RO||(SEC&&!DK))return;try{if(SEC){const data=await aenc(await dkKey(DK),enc.encode(JSON.stringify(S)));localStorage.setItem(KEY,JSON.stringify({enc:1,sec:SEC,data}))}else localStorage.setItem(KEY,JSON.stringify({enc:0,data:S}))}catch(e){toast('Could not save in this browser: '+e.message)}}
+function loadRaw(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){return null}}
+function fixS(){const d=DEF();S=Object.assign(d,S||{});S.set=Object.assign(DEF().set,S.set||{});['cust','del','log','users'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});if(!S.mergedAt)S.mergedAt={};if(S.set.privV!==2){S.set.sendPriv=true;S.set.privV=2}S.cust=S.cust.map(c=>Object.assign(blankC(),c,{ft:c.ft||{}}));if(!(S.seq>0))S.seq=1;if(!(S.lseq>=0))S.lseq=0}
+let AUTOD=false;
+/* ---------- users and permissions ---------- */
+const syncHere=()=>!S.set.syncDev||S.set.syncDev===S.set.dev;
+const closedLock=id=>{const c=id&&S.cust.find(x=>x.id===id);return !!(c&&c.status==='Closed'&&!(ME&&ME.role==='admin'))};
+const canE=id=>can('edit')&&!closedLock(id);
+const CLBAN='<div class="ban">🔒 This customer is <b>Closed</b>. Only an admin can change its configuration and design. You can still view and print.</div>';
+const can=a=>{if(!ME)return false;if(RO)return false;if(a==='sync'&&!syncHere())return false;const r=ME.role;if(r==='admin')return true;if(a==='edit'||a==='backup')return r==='entry';if(a==='restore')return r==='entry'&&S.set.entryRestore!==false;if(a==='delete')return r==='entry'&&S.set.entryDel;if(a==='sync')return r==='entry'&&S.set.entrySync;return false};
+const canSee=()=>!!ME&&(ME.role==='admin'||!!ME.see);
+const userName=u=>{const x=S.users.find(y=>y.u===u);return x?x.name:u};
+/* ---------- audit log (per-computer hash chain) ---------- */
+const devCode=()=>S.set.dev||'A';
+const payload=e=>JSON.stringify([e.id,e.dev,e.n,e.t,e.u,e.act,e.cid||'',e.f||[],e.x||'']);
+function addLog(act,cid,f,x){const dev=devCode(),mine=S.log.filter(e=>e.dev===dev),prev=mine.length?mine[mine.length-1].h:'';const n=++S.lseq;const e={id:dev+':'+n,dev,n,t:now(),u:ME?ME.u:'?',act,cid:cid||'',f:f||[],x:x||''};e.h=SHA256(prev+payload(e));S.log.push(e);return e}
+function verifyLog(){const by={};S.log.forEach(e=>{(by[e.dev]=by[e.dev]||[]).push(e)});const bad=[];Object.entries(by).forEach(([dev,L])=>{L.sort((a,b)=>a.n-b.n);let prev='';L.forEach((e,i)=>{if(e.h!==SHA256(prev+payload(e)))bad.push(dev+' #'+e.n);prev=e.h;if(i>0&&e.n!==L[i-1].n+1)bad.push(dev+': entries missing before #'+e.n)})});return bad}
+/* ---------- validation ---------- */
+const VD=[[0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],[5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]],VP=[[0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],[9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]];
+const verhoeff=s=>{let c=0;[...s].reverse().forEach((d,i)=>{c=VD[c][VP[i%8][+d]]});return c===0};
+function validC(d){const g=geoChk(d);if(g)return g;return validC0(d)}
+function geoChk(d){const a=String(d.siteLat??'').trim(),b=String(d.siteLng??'').trim();if((a==='')!==(b===''))return 'Enter both site latitude and longitude, or neither.';if(a!==''&&!(isFinite(+a)&&isFinite(+b)&&Math.abs(+a)<=90&&Math.abs(+b)<=180&&+a!==0))return 'Site latitude / longitude do not look right.';for(const k of ['roofLen','roofWid']){const v=String(d[k]??'').trim();if(v!==''&&!(+v>0&&+v<1000))return 'Roof length and width must be in metres (more than 0).'}return ''}
+function validC0(d){const num=(k,l,pos)=>{const v=String(d[k]??'').trim();if(v==='')return '';const n=Number(v);if(!isFinite(n))return l+' must be a number.';if(pos?n<=0:n<0)return l+(pos?' must be greater than 0.':' cannot be negative.');return ''};
+ const ph=k=>{const v=digits(d[k]).replace(/^(91|0)(?=\d{10}$)/,'');return d[k]&&v.length!==10?'Mobile numbers need 10 digits.':''};
+ const a=digits(d.aadhaar), pn=String(d.pan||'').toUpperCase().trim(), ac=digits(d.bankAcc), ifsc=String(d.ifsc||'').toUpperCase().trim();
+ return (!String(d.name||'').trim()?'Enter the customer name.':'')||ph('phone')||ph('phone2')||(d.email&&!/^\S+@\S+\.\S+$/.test(d.email)?'Email does not look right.':'')||(d.pin&&!/^\d{6}$/.test(String(d.pin).trim())?'Pincode needs 6 digits.':'')
+  ||num('dist','Distance to site',false)||num('kw','Required capacity (kW)',true)||num('load','Sanctioned load (kW)',true)||num('aload','Actual load (kW)',false)||num('area','Roof area',false)||num('bill','Monthly bill',false)||num('units','Monthly consumption',false)||num('houses','Number of houses',false)||num('essKwh','ESS capacity',false)||num('loanAmt','Loan amount',false)||(String(d.loanRate??'').trim()!==''&&!(+d.loanRate>=0&&+d.loanRate<=36)?'Interest rate should be between 0 and 36 % a year.':'')||(String(d.loanYrs??'').trim()!==''&&!(+d.loanYrs>0&&+d.loanYrs<=30)?'Loan period should be between 1 and 30 years.':'')
+  ||(String(d.cibil??'').trim()!==''&&!(Number.isInteger(+d.cibil)&&+d.cibil>=300&&+d.cibil<=900)?'CIBIL score must be a whole number between 300 and 900.':'')||(d.loan!=='Yes'&&+d.loanAmt>0?'Loan amount is filled but “Loan required” is not Yes. Choose Yes, or clear the amount.':'')
+  ||(a&&!(a.length===12&&/^[2-9]/.test(a)&&verhoeff(a))?'Aadhaar number is not valid (12 digits, check digit does not match).':'')||(pn&&!/^[A-Z]{5}\d{4}[A-Z]$/.test(pn)?'PAN must look like ABCDE1234F.':'')||(ac&&(ac.length<9||ac.length>18)?'Bank account number should have 9 to 18 digits.':'')||(ifsc&&!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)?'IFSC must look like SBIN0001234.':'')}
+/* ---------- masking ---------- */
+const isS=k=>S.set.sens.includes(k);
+function maskV(k,v,force){v=String(v??'');if(!v)return '';if(!force&&(REVEAL||!isS(k)))return v;const d=digits(v);
+ if(k==='aadhaar')return 'XXXX XXXX '+d.slice(-4);if(k==='cibil')return '•••';if(k==='loanAmt')return '₹ ••••••';if(k==='pan'||k==='gstin')return '•'.repeat(Math.max(0,v.length-4))+v.slice(-4);if(k==='email'){const [u,h]=v.split('@');return (u||'').slice(0,1)+'•••@'+(h||'')}
+ if(k==='bankName')return '••••••';if(k==='ifsc')return v.slice(0,4)+'•••••••';return d.length>4?'•'.repeat(d.length-4)+d.slice(-4):'••••'}
+const logV=(k,v)=>(isS(k)||PRIV.includes(k)||k==='cibil')?maskV(k,v,true):String(v??'');
+const showV=(k,v)=>{if(k==='aadhaar'&&REVEAL)return digits(v).replace(/(\d{4})(?=\d)/g,'$1 ');return maskV(k,v)};
+const optLabel=(f,v)=>{const o=(f[4]||[]).find(x=>Array.isArray(x)?x[0]==v:x==v);return o?(Array.isArray(o)?o[1]:o):v};
+/* ---------- dialog ---------- */
+function dlg(t,msg,html,btns){const d=$('dlg');d.innerHTML='<div class="box" role="dialog"><h2>'+esc(t)+'</h2>'+(msg?'<p>'+msg+'</p>':'')+(html||'')+'<div class="row" style="margin-top:12px">'+btns.map((b,i)=>'<button class="btn '+(b[2]||'')+'" data-i="'+i+'">'+esc(b[0])+'</button>').join('')+'</div></div>';d.hidden=false;d.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>btns[+b.dataset.i][1]())}
+function dclose(){$('dlg').hidden=true;$('dlg').innerHTML=''}
+async function checkPw(u,pw){if(!SEC)return true;const x=(SEC.users||[]).find(y=>y.u===u);if(!x)return false;try{await unwrapWith(pw,x);return true}catch(_){return false}}
+function showGate(raw){const g=$('gate');g.hidden=false;const co=(raw&&raw.sec&&raw.sec.co)||'Customer Entry';
+ g.innerHTML='<div class="box"><h2 style="margin:0 0 4px;color:var(--b)">Customer Entry</h2><p class="mu" style="margin:0 0 12px">'+esc(co)+'</p><label>User ID<input id="gu" autocomplete="username" style="width:100%"></label><label style="margin-top:8px">Password<input id="gp" type="password" autocomplete="current-password" style="width:100%"></label><p class="err" id="ge"></p><button class="btn" id="gb" style="width:100%">Log in</button><p style="margin:12px 0 0;font-size:12.5px"><a href="#" id="grc">Forgot the admin password? Use the recovery code</a></p></div>';
+ const go=async()=>{const u=$('gu').value.trim().toLowerCase(),p=$('gp').value;if(!u||!p)return;$('gb').disabled=true;$('ge').textContent='';try{await unlock(raw,u,p);g.hidden=true;g.innerHTML='';start()}catch(e){$('ge').textContent=e.message;$('gb').disabled=false}};
+ $('gb').onclick=go;$('gp').onkeydown=e=>{if(e.key==='Enter')go()};$('gu').onkeydown=e=>{if(e.key==='Enter')$('gp').focus()};
+ $('grc').onclick=e=>{e.preventDefault();$('gu').parentNode.hidden=true;$('gp').previousSibling.textContent='Recovery code';$('gp').type='text';$('gp').value='';$('gb').textContent='Open with recovery code';$('gb').onclick=async()=>{$('gb').disabled=true;try{await unlockRec(raw,$('gp').value);g.hidden=true;g.innerHTML='';start();tab='set';render();toast('Opened with the recovery code. Set a new admin password now.')}catch(err){$('ge').textContent=err.message;$('gb').disabled=false}}};
+ setTimeout(()=>$('gu').focus(),50)}
+function migrateSec(sec){if(sec&&!sec.users&&sec.wPw)return {users:[{u:'admin',salt:sec.salt,w:sec.wPw}],rsalt:sec.rsalt,wRc:sec.wRc,co:sec.co};return sec}
+async function unlock(raw,u,p){const sec=migrateSec(raw.sec),x=sec.users.find(y=>y.u===u);let dk=null;if(x)try{dk=await unwrapWith(p,x)}catch(_){}
+ if(!dk)throw new Error('Wrong user ID or password.');
+ const data=JSON.parse(dec.decode(await adec(await dkKey(dk),raw.data)));S=data;fixS();
+ if(!S.users.length)S.users=[{u:'admin',name:'Admin',role:'admin',see:true,on:true}];
+ const me=S.users.find(y=>y.u===u);if(!me||me.on===false){S=DEF();throw new Error('This user is switched off. Ask the admin.')}
+ SEC=sec;DK=dk;ME={...me};addLog('login','',[],'');save()}
+async function unlockRec(raw,code){const sec=migrateSec(raw.sec);let dk=null;try{dk=await adec(await kdf(normCode(code),ub64(sec.rsalt)),sec.wRc)}catch(_){}if(!dk)throw new Error('Wrong recovery code.');
+ S=JSON.parse(dec.decode(await adec(await dkKey(dk),raw.data)));fixS();if(!S.users.length)S.users=[{u:'admin',name:'Admin',role:'admin',see:true,on:true}];
+ const ad=S.users.find(y=>y.role==='admin'&&y.on!==false)||S.users[0];SEC=sec;DK=dk;ME={...ad};addLog('login','',[],'Opened with the recovery code');save()}
+const nextId=()=>{const p='CE-'+(S.set.dev?S.set.dev+'-':'');let n=S.seq;const used=new Set(S.cust.map(c=>c.id).concat(S.del.map(d=>d.id)));while(used.has(p+pad(n,4)))n++;S.seq=n+1;return p+pad(n,4)};
+function applyChange(c,d,act,x){const f=[],t=now();KEYS.forEach(k=>{const o=String(c[k]??''),n=String(d[k]??'');if(o!==n){f.push([k,logV(k,o),logV(k,n)]);c[k]=n;c.ft[k]=t}});if(f.length){c.upd=t;c.updBy=ME?ME.u:'';addLog(act,c.id,f,x)}return f.length}
+/* ---------- update file from the office (shared with the mobile app) ---------- */
+const UPD_SKIP=['dev','syncDev','issued'];
+async function readUpdate(text){let o=null;try{o=JSON.parse(text)}catch(_){}
+ if(!o||o.app!=='solar-cust-entry'||o.kind!=='update')throw new Error('This is not an update file. Ask your admin for the file whose name starts with customer-entry-UPDATE-.');
+ const m=o.meta||{};if(m.to&&m.to!==devCode())throw new Error('This update file is for computer / phone '+m.to+'; this one is '+devCode()+'. Ask your admin for the right file.');
+ let R=o.data;if(o.enc){if(!(SEC&&DK))throw new Error('Log in first.');try{R=JSON.parse(dec.decode(await adec(await dkKey(DK),o.data)))}catch(_){throw new Error('This update file belongs to another set of users and cannot be opened here.')}}
+ return {R:R||{},m,o}}
+function applyUpdate(R,m,sec){const t=now(),from=m.from||'A',res={add:0,upd:0,del:0,set:false,users:false};
+ const tOf=(c,k)=>(c.ft&&c.ft[k])||c.upd||(c.date?c.date+'T00:00:00.000Z':'');
+ (R.cust||[]).forEach(rc0=>{const rc=Object.assign(blankC(),rc0,{ft:rc0.ft||{}});let lc=S.cust.find(x=>x.id===rc.id)||(rc.suiteId?S.cust.find(x=>x.suiteId===rc.suiteId):null);
+  if(!lc){if(S.del.some(d=>d.id===rc.id))return;if(!R.all&&!(m.to&&String(rc.id).startsWith('CE-'+m.to+'-')))return;S.cust.push(JSON.parse(JSON.stringify(rc)));res.add++;addLog('merge',rc.id,[],'Added from the office update ('+from+')');return}
+  const f=[];KEYS.forEach(k=>{const lv=String(lc[k]??''),rv=String(rc[k]??'');if(lv===rv)return;const lt=tOf(lc,k),rt=tOf(rc,k);if(rt>lt||(lv===''&&rv!=='')){f.push([k,logV(k,lv),logV(k,rv)]);lc[k]=rc[k];lc.ft=lc.ft||{};lc.ft[k]=rt}});
+  ['suiteId','sHash','sentAt','fin'].forEach(k=>{if(rc[k]!==undefined&&rc[k]!==''&&JSON.stringify(lc[k])!==JSON.stringify(rc[k])&&(k!=='sentAt'||String(rc[k])>String(lc[k]||''))){lc[k]=rc[k];if(k==='suiteId')f.push(['suiteId',lc.suiteId||'',rc.suiteId])}});
+  if((rc.upd||'')>(lc.upd||'')){lc.upd=rc.upd;lc.updBy=rc.updBy}
+  if(f.length){res.upd++;addLog('merge',lc.id,f,'Changes from the office update ('+from+')')}});
+ (R.del||[]).forEach(d=>{if(S.del.some(x=>x.id===d.id))return;const lc=S.cust.find(x=>x.id===d.id);if(!lc)return;if((lc.upd||'')>d.t)return;S.cust=S.cust.filter(x=>x.id!==d.id);S.del.push(d);res.del++;addLog('delete',d.id,[['name',lc.name,'']],'Deleted in the office ('+from+')')});
+ if(R.set){const keep={};UPD_SKIP.forEach(k=>keep[k]=S.set[k]);S.set=Object.assign({},S.set,R.set,keep);res.set=true}
+ if(Array.isArray(R.users)&&R.users.length&&sec&&sec.users){S.users=R.users;SEC=sec;res.users=true}
+ S.mergedAt=S.mergedAt||{};S.mergedAt[from]=m.at||t;
+ const used=new Set(S.cust.map(c=>c.id).concat(S.del.map(d=>d.id)));const p='CE-'+(S.set.dev?S.set.dev+'-':'');while(used.has(p+pad(S.seq,4)))S.seq++;
+ addLog('import','',[],'Office update applied (made '+String(m.at||'').slice(0,16).replace('T',' ')+' on '+from+'): '+res.add+' added, '+res.upd+' changed, '+res.del+' deleted'+(res.set?', settings':'')+(res.users?', users':''));
+ const me=S.users.find(u=>ME&&u.u===ME.u);res.out=!me||me.on===false;if(me&&!res.out)ME={...me};
+ return res}
+function parseLoc(t){t=String(t||'').trim();let m=/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/.exec(t)||/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/.exec(t)||/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i.exec(t);
+ if(!m){const d=/(\d+)°\s*(\d+)['′]\s*([\d.]+)?["″]?\s*([NS])[\s,]*(\d+)°\s*(\d+)['′]\s*([\d.]+)?["″]?\s*([EW])/i.exec(t);if(d){const f=(a,b,c2,h)=>(+a+ +b/60+(+c2||0)/3600)*(/[SW]/i.test(h)?-1:1);return [f(d[1],d[2],d[3],d[4]),f(d[5],d[6],d[7],d[8])]}m=/(-?\d{1,2}\.\d+)\s*[,\s]\s*(-?\d{2,3}\.\d+)/.exec(t)}
+ return m?[+m[1],+m[2]]:null}
+
+/* ================= Customer Entry — mobile (lite) =================
+   Same data, login and file format as the full Customer Entry app.
+   Set up only from the admin's setup file; customers made here are sent to the office as a backup file and merged there. */
+const LAPPV='03 Dec 2026';
+const LBK='solar-ce-lite-lastbk';
+let VIEW='list',CUR='',FD=null,FEDIT='';
+const lastBkAt=()=>{try{return localStorage.getItem(LBK)||''}catch(_){return ''}};
+const fieldsOf=g=>FLD.filter(f=>f[3]===g);
+const GROUPS=[...new Set(FLD.map(f=>f[3]))];
+const canEditC=c=>can('edit')&&!(c&&closedLock(c.id));
+
+function start(){$('bar').hidden=false;armIdle2();VIEW='list';render()}
+let idle2=null;const armIdle2=()=>{clearTimeout(idle2);if(SEC&&S.set.idle>0)idle2=setTimeout(lLogout,S.set.idle*60000)};
+['click','keydown','touchstart'].forEach(e=>document.addEventListener(e,()=>{if(DK)armIdle2()},{passive:true}));
+function lLogout(){if(!SEC)return;addLog('logout','',[],'');clearTimeout(saveT);saving=saving.then(writeNow).then(()=>{S=DEF();DK=null;ME=null;FD=null;$('main').innerHTML='';$('ban').innerHTML='';$('bar').hidden=true;$('who').textContent='';showGate(loadRaw())})}
+
+function banner(){if(!ME||!can('backup'))return '';const d=+(S.set.bkRemind??3);const l=lastBkAt(),age=l?Math.floor((Date.now()-new Date(l).getTime())/864e5):null;
+ const unsent=S.cust.filter(c=>(c.upd||c.date||'')>(l||'')).length;
+ if(!unsent&&(age===null?false:age<(d>0?d:9999)))return '';
+ if(!unsent&&age===null)return '';
+ return '<div class="ban">💾 '+(unsent?'<b>'+unsent+'</b> customer'+(unsent>1?'s':'')+' added or changed since the last file sent to the office. ':'')+(age!==null&&d>0&&age>=d?'Last file sent '+age+' days ago. ':'')+'<button class="btn sm" id="bkb">Send to office</button></div>'}
+
+function render(){if(!ME)return;$('co').textContent=S.set.co||'';$('who').textContent=(ME.name||ME.u)+' · '+(ROLES[ME.role]||ME.role)+' · '+devCode();
+ document.querySelectorAll('#bar button').forEach(b=>b.classList.toggle('on',b.dataset.v===VIEW||(b.dataset.v==='new'&&VIEW==='form'&&!FEDIT)));
+ $('ban').innerHTML=VIEW==='form'?'':banner();if($('bkb'))$('bkb').onclick=sendOffice;
+ const m=$('main');m.innerHTML=VIEW==='form'?vForm():VIEW==='view'?vView():VIEW==='more'?vMore():vList();wire();window.scrollTo(0,0)}
+document.querySelectorAll('#bar button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;if(VIEW==='form'&&FD&&!confirm('Leave without saving?'))return;FD=null;FEDIT='';if(v==='new'){if(!can('edit'))return toast('Your user can only view.');newC();return}VIEW=v;render()});
+
+/* ---------- list ---------- */
+function vList(){const f=find.trim().toLowerCase(),fd=digits(f);
+ const L=S.cust.filter(c=>!f||[c.id,c.suiteId,c.name,c.city,c.addr,c.consumer].some(v=>String(v||'').toLowerCase().includes(f))||(fd.length>=4&&[c.phone,c.phone2].some(v=>digits(v).includes(fd)))).sort((a,b)=>String(b.upd||b.date||'').localeCompare(String(a.upd||a.date||'')));
+ return '<div class="search"><input id="q" type="search" placeholder="Search name, mobile, city, ID…" value="'+esc(find)+'"></div>'
+  +(L.length?L.map(c=>'<button class="cl" data-c="'+esc(c.id)+'"><b>'+esc(c.name||'(no name)')+'</b><span class="tag '+esc(c.status)+'">'+esc(c.status)+'</span><div class="l2">'+esc([c.suiteId||c.id,c.phone,c.city,c.kw?c.kw+' kW':''].filter(Boolean).join(' · '))+'</div></button>').join('')
+  :'<div class="card mu" style="text-align:center">'+(S.cust.length?'No customer matches.':'No customers yet. Tap <b>➕ New</b> below to add one.')+'</div>')
+  +'<p class="mu" style="text-align:center;font-size:13px">'+S.cust.length+' customers on this phone</p>'}
+
+/* ---------- view ---------- */
+function vView(){const c=S.cust.find(x=>x.id===CUR);if(!c){VIEW='list';return vList()}
+ const val=(k)=>{const f=FLD.find(x=>x[0]===k);let v=c[k];if(v===''||v==null)return '';if(f[2]==='s')v=optLabel(f,v);if(PRIV.includes(k)||isS(k))v=maskV(k,v,true);return v};
+ return '<div class="card"><h2 style="margin-bottom:2px">'+esc(c.name)+'</h2><div class="mu" style="font-size:14px">'+esc(c.suiteId?c.suiteId+' · '+c.id:c.id)+' · <span class="tag '+esc(c.status)+'" style="margin:0">'+esc(c.status)+'</span></div>'
+  +(c.phone?'<div class="row" style="margin-top:12px"><a class="btn o sm" href="tel:'+esc(digits(c.phone))+'">📞 Call</a><a class="btn o sm" href="https://wa.me/91'+esc(last10(c.phone))+'" target="_blank" rel="noopener">WhatsApp</a></div>':'')
+  +(closedLock(c.id)?'<p class="mu" style="margin:10px 0 0">🔒 Closed customer — only an admin can change it.</p>':'')+'</div>'
+  +GROUPS.map(g=>{const rows=fieldsOf(g).map(f=>[f[1],val(f[0])]).filter(r=>r[1]!=='');return rows.length?'<details class="sec"'+(g==='Identity'?' open':'')+'><summary>'+esc(g)+'</summary><div class="kv">'+rows.map(r=>'<div><small>'+esc(r[0])+'</small>'+esc(r[1])+'</div>').join('')+'</div></details>':''}).join('')
+  +'<p class="mu" style="font-size:13px">Added '+esc(c.date||'')+(c.upd?' · last change '+esc(fmtT(c.upd)):'')+'</p>'
+  +'<div class="sticky row">'+(canEditC(c)?'<button class="btn" id="ved">✏️ Edit</button>':'')+'<button class="btn o" id="vbk">← Back</button></div>'}
+
+/* ---------- form ---------- */
+function newC(){FD=blankC();FD.state=S.set.defState||'';FEDIT='';VIEW='form';render()}
+function editC(id){const c=S.cust.find(x=>x.id===id);if(!c||!canEditC(c))return toast('This customer cannot be changed here.');FD={...blankC(),...JSON.parse(JSON.stringify(c))};FEDIT=id;VIEW='form';render()}
+function inp(f){const [k,l,t,,o]=f,v=FD[k]??'',req=k==='name'||k==='phone';
+ const lab='<label for="f_'+k+'">'+esc(l)+(req?' *':'')+'</label>';
+ if(t==='s')return lab+'<select id="f_'+k+'" data-k="'+k+'">'+(o||[]).map(x=>{const val=Array.isArray(x)?x[0]:x,tx=Array.isArray(x)?x[1]:x;return '<option value="'+esc(val)+'"'+(String(v)===String(val)?' selected':'')+'>'+esc(tx)+'</option>'}).join('')+'</select>';
+ if(t==='b'){const L=listOf(LK[k]||'bank');return lab+'<input id="f_'+k+'" data-k="'+k+'" list="dl_'+k+'" value="'+esc(v)+'" autocomplete="off"><datalist id="dl_'+k+'">'+L.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'}
+ if(k==='notes'||k==='addr')return lab+'<textarea id="f_'+k+'" data-k="'+k+'">'+esc(v)+'</textarea>';
+ const im=/phone/.test(k)?' type="tel" inputmode="tel"':k==='email'?' type="email" inputmode="email"':(k==='pin'||k==='aadhaar'||k==='bankAcc')?' inputmode="numeric"':t==='n'?' type="number" inputmode="decimal" step="any"':'';
+ const up=(k==='pan'||k==='ifsc'||k==='gstin')?' autocapitalize="characters"':'';
+ return lab+'<input id="f_'+k+'" data-k="'+k+'"'+im+up+' value="'+esc(v)+'" autocomplete="off">'}
+function vForm(){return '<div class="row" style="align-items:center;margin-bottom:10px"><h2 style="margin:0;flex:1">'+(FEDIT?'Edit '+esc(FEDIT):'New customer')+'</h2><button class="btn o sm" id="fcx">✕ Close</button></div>'
+ +GROUPS.map((g,i)=>'<details class="sec"'+(i<2?' open':'')+'><summary>'+esc(g)+'</summary>'+(g==='Site location'?siteTools():'')+fieldsOf(g).map(inp).join('')+'</details>').join('')
+ +'<div id="fmsg"></div><p class="err" id="fe"></p><div class="sticky row"><button class="btn" id="fsv">💾 Save</button><button class="btn o" id="fcx2">Cancel</button></div>'}
+function siteTools(){const has=FD.siteLat&&FD.siteLng;return '<p class="mu" style="font-size:14px;margin:0 0 8px">Stand on the roof (or as close to it as you can) and tap the button. The office gets the exact location for the structure design.</p><button class="btn w" id="flgeo" type="button">📍 Use this phone’s location</button><p class="mu" id="flmsg" style="font-size:13px;margin:6px 0 0"></p>'
+ +'<label>Or paste a Google Maps link / coordinates<span style="display:flex;gap:6px"><input id="flpaste" placeholder="e.g. 21.1702, 72.8311" autocomplete="off"><button class="btn o sm" id="flread" type="button">Read</button></span></label>'
+ +(has?'<p style="margin:8px 0 0"><a class="btn o sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+encodeURIComponent(FD.siteLat+','+FD.siteLng)+'">🗺 Check on Google Maps</a></p>':'')}
+function setSite(lat,lng,acc){const f=(k,v)=>{const e=$('f_'+k);if(e)e.value=v;FD[k]=v};f('siteLat',(+lat).toFixed(6));f('siteLng',(+lng).toFixed(6));f('siteAcc',acc!=null?String(Math.round(acc)):'');$('flmsg').textContent='Location filled: '+(+lat).toFixed(6)+', '+(+lng).toFixed(6)+(acc!=null?' (accuracy about '+Math.round(acc)+' m)':'')+'. Press Save.'}
+function readForm(){document.querySelectorAll('#main [data-k]').forEach(e=>{FD[e.dataset.k]=e.value})}
+function saveForm(force){readForm();const d={...FD};['pan','ifsc','gstin'].forEach(k=>d[k]=String(d[k]||'').toUpperCase().trim());d.aadhaar=digits(d.aadhaar);d.bankAcc=digits(d.bankAcc);KEYS.forEach(k=>{if(typeof d[k]==='string')d[k]=d[k].trim()});
+ if(!String(d.phone||'').trim()){$('fe').textContent='Enter the mobile number.';return}
+ const er=validC(d);if(er){$('fe').textContent=er;return}
+ if(!force){const dup=S.cust.find(x=>x.id!==FEDIT&&last10(d.phone).length===10&&last10(x.phone)===last10(d.phone));
+  const nc=nameCheck(d);
+  const warn=[];if(dup)warn.push('The mobile number is already used for <b>'+esc(dup.id+' · '+dup.name)+'</b>.');if(nc.diff.length)warn.push('Names on the documents do not match:<br>'+nc.diff.map(esc).join('<br>'));
+  if(warn.length)return dlg('Please check',warn.join('<br><br>'),'',[['Save anyway',()=>{dclose();saveForm(true)}],['Go back',dclose,'o']])}
+ let c;if(FEDIT){c=S.cust.find(x=>x.id===FEDIT);if(!c||closedLock(c.id))return toast('This customer cannot be changed here.');const n=applyChange(c,d,'edit','from mobile');if(!n){toast('Nothing changed.');FD=null;VIEW='view';CUR=FEDIT;FEDIT='';render();return}}
+ else{const id=nextId();c=Object.assign(blankC(),{id,date:today(),by:ME.u,ft:{}});S.cust.push(c);applyChange(c,Object.assign({...c},d),'create','from mobile')}
+ save();toast('Saved as '+c.id+'.');FD=null;FEDIT='';CUR=c.id;VIEW='view';render()}
+
+/* ---------- more ---------- */
+function vMore(){const l=lastBkAt();return '<div class="card"><h2>Send to office</h2><p style="margin-top:0">Makes one file with all customers on this phone. Send it to the office on WhatsApp or email; the admin merges it into the main Customer Entry.</p>'
+ +(l?'<p class="mu">Last file made '+esc(fmtT(l))+'.</p>':'<p class="mu">No file sent yet.</p>')+(can('backup')?'<button class="btn w" id="mbk">📤 Send to office (backup file)</button>':'<p class="mu">Your user cannot make the file.</p>')+'</div>'
+ +'<div class="card"><h2>Update from the office</h2><p style="margin-top:0">The admin sends an <b>update file</b> (name starts with <b>customer-entry-UPDATE-</b>). It brings the Suite numbers (CUS-…), changes made in the office, settings and users. Your newer changes on this phone are kept.</p>'+(S.mergedAt&&Object.keys(S.mergedAt).length?'<p class="mu">Last update: '+esc(fmtT(Object.values(S.mergedAt).sort().pop()))+'</p>':'')+'<label class="btn o w" style="margin:0">📥 Load update from the office<input id="mup" type="file" accept=".json,application/json" hidden></label></div>'
+ +'<div class="card"><h2>This phone</h2><div class="kv"><div><small>Computer code</small>'+esc(devCode())+'</div><div><small>User</small>'+esc((ME.name||ME.u)+' ('+(ROLES[ME.role]||ME.role)+')')+'</div><div><small>Customers</small>'+S.cust.length+'</div><div><small>App version</small>'+esc(LAPPV)+'</div></div>'
+ +'<p class="mu" style="font-size:13px">Data is kept only in this browser on this phone. Do not clear the browser data; send the file to the office regularly.</p><button class="btn o w" id="mlo">Log out</button></div>'}
+
+/* ---------- send to office: same file format as the full app's “Make backup file for merging” ---------- */
+async function sendOffice(){if(!can('backup'))return toast('Your user cannot make the file.');
+ const meta={dev:devCode(),at:now(),co:S.set.co,noPriv:false,from:'mobile'};let body;
+ if(SEC&&DK)body={app:'solar-cust-entry',v:2,enc:1,meta,sec:SEC,data:await aenc(await dkKey(DK),enc.encode(JSON.stringify(S)))};else body={app:'solar-cust-entry',v:2,enc:0,meta,data:S};
+ const d=new Date(),p2=n=>String(n).padStart(2,'0'),fname='customer-entry-'+devCode()+'-'+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'_'+p2(d.getHours())+'-'+p2(d.getMinutes())+'.json',txt=JSON.stringify(body);
+ let how='';try{const file=new File([txt],fname,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:fname,text:'Customer Entry file from '+devCode()});how='shared'}}catch(e){if(e&&e.name==='AbortError')return}
+ if(!how){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);how='downloaded'}
+ try{localStorage.setItem(LBK,now())}catch(_){}addLog('export','',[],'Backup file for merging (mobile, '+how+')');save();render();
+ toast(how==='shared'?'File shared. Make sure it reached the office.':'File saved in Downloads: '+fname)}
+
+function wire(){
+ if($('q'))$('q').oninput=e=>{find=e.target.value;const p=e.target.selectionStart;render();const q=$('q');q.focus();try{q.setSelectionRange(p,p)}catch(_){}};
+ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CUR=b.dataset.c;VIEW='view';render()});
+ if($('ved'))$('ved').onclick=()=>editC(CUR);if($('vbk'))$('vbk').onclick=()=>{VIEW='list';render()};
+ const cx=()=>{if(!confirm('Close without saving?'))return;const was=FEDIT;FD=null;FEDIT='';if(was){CUR=was;VIEW='view'}else VIEW='list';render()};
+ if($('fcx'))$('fcx').onclick=cx;if($('fcx2'))$('fcx2').onclick=cx;if($('fsv'))$('fsv').onclick=()=>saveForm(false);
+ if($('flgeo'))$('flgeo').onclick=()=>{if(!navigator.geolocation)return toast('This phone cannot give the location.');$('flmsg').textContent='Getting the location… allow it if the phone asks. Keep GPS (location) on.';
+   navigator.geolocation.getCurrentPosition(p=>{setSite(p.coords.latitude,p.coords.longitude,p.coords.accuracy);if(p.coords.accuracy>50)$('flmsg').textContent+=' The accuracy is low — go to an open place on the roof and try again.'},e=>{$('flmsg').textContent='Could not get the location: '+(e.code===1?'permission was refused. Allow location for this page in the browser settings.':e.code===3?'it took too long. Try again in an open place.':(e.message||'not available'))},{enableHighAccuracy:true,timeout:20000,maximumAge:0})};
+ if($('flread'))$('flread').onclick=()=>{const r=parseLoc($('flpaste').value);if(!r)return toast('No coordinates found. In Google Maps press and hold the roof and copy the numbers, e.g. 21.1702, 72.8311.');setSite(r[0],r[1],null)};
+ if(VIEW==='form'){const upd=()=>{readForm();const m=nameMsg(FD)+emiMsg(FD);$('fmsg').innerHTML=m};document.querySelectorAll('#main [data-k]').forEach(e=>e.addEventListener('change',upd))}
+ if($('mbk'))$('mbk').onclick=sendOffice;
+ if($('mup'))$('mup').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{e.target.value='';try{const {R,m,o}=await readUpdate(String(r.result));const res=applyUpdate(R,m,o.enc?o.sec:null);save();if(res.users)await writeNow();
+   dlg('Office update loaded','<b>'+res.add+'</b> customers added, <b>'+res.upd+'</b> changed, <b>'+res.del+'</b> deleted'+(res.set?'; settings updated':'')+(res.users?'; users updated':'')+'.','',[['OK',()=>{dclose();if(res.out){toast('Your user was switched off by the admin.');lLogout()}else render()}]])}catch(x){dlg('Load update',esc(x.message),'',[['OK',dclose]])}};r.readAsText(f)};if($('mlo'))$('mlo').onclick=lLogout}
+
+/* ---------- first run: only from the admin's setup file ---------- */
+function firstRun(){const g=$('gate');g.hidden=false;
+ g.innerHTML='<div class="box"><h2 style="margin:0 0 4px;color:var(--b)">Customer Entry — first-time setup</h2><p>This phone has no data yet. Choose the <b>setup file</b> your admin sent you (its name starts with <b>customer-entry-SETUP-computer-</b>).</p><label class="btn w" style="color:#fff;margin:0">Choose the setup file<input id="fsf" type="file" accept=".json,application/json" hidden></label><p class="err" id="fse" style="margin-top:10px"></p><p class="mu" style="font-size:14px">No setup file? <b>Contact your admin.</b> The app cannot be used without it.</p></div>';
+ $('fsf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let o=null;try{o=JSON.parse(String(r.result))}catch(_){}
+  const err=t=>{$('fse').innerHTML=t;e.target.value=''};
+  if(!o||o.app!=='solar-cust-entry')return err('This is not a Customer Entry file. Contact your admin.');
+  if(o.kind!=='setup'||!o.enc||!o.sec||!o.data)return err('This is not a setup file. Ask your admin for the <b>setup file</b> for this phone.');
+  try{localStorage.setItem(KEY,JSON.stringify({enc:1,sec:o.sec,data:o.data}))}catch(x){return err('Could not save in this browser: '+esc(x.message))}
+  g.innerHTML='<div class="box"><h2 style="margin:0 0 6px;color:var(--b)">Set up ✓</h2><p>This phone is now <b>'+esc((o.meta&&o.meta.dev)||'')+'</b>'+(o.meta&&o.meta.co?' of '+esc(o.meta.co):'')+'. Log in with the user ID and password your admin gave you.</p><button class="btn w" id="fsg">Go to login</button></div>';$('fsg').onclick=()=>location.reload()};r.readAsText(f)}}
+
+(function boot(){if(!window.crypto||!crypto.subtle){document.body.innerHTML='<div style="padding:20px;font:16px system-ui">This page must be opened from its https address (not as a downloaded file). Ask your admin for the link.</div>';return}
+ const raw=loadRaw();if(raw&&raw.enc===1){showGate(raw);return}firstRun()})();
+
+</script></body></html>
