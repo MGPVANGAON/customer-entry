@@ -41,6 +41,7 @@ details.sec>summary::after{content:'▾'}details.sec[open]>summary::after{conten
 #dlg .box h2{margin-top:0}
 .search{position:sticky;top:58px;z-index:4;background:var(--bg);padding:4px 0 8px}
 [hidden]{display:none!important}
+#dlg{z-index:40}
 </style></head><body>
 <header><div><b id="ttl">Customer Entry</b><div id="co" class="sub"></div></div><span class="sp"></span><span id="who" class="sub"></span></header>
 <div id="ban"></div><main id="main"></main>
@@ -313,6 +314,9 @@ function firstRun(){const g=$('gate');g.hidden=false;
   try{localStorage.setItem(KEY,JSON.stringify({enc:1,sec:o.sec,data:o.data}))}catch(x){return err('Could not save in this browser: '+esc(x.message))}
   g.innerHTML='<div class="box"><h2 style="margin:0 0 6px;color:var(--b)">Set up ✓</h2><p>This phone is now <b>'+esc((o.meta&&o.meta.dev)||'')+'</b>'+(o.meta&&o.meta.co?' of '+esc(o.meta.co):'')+'. Log in with the user ID and password your admin gave you.</p><button class="btn w" id="fsg">Go to login</button></div>';$('fsg').onclick=()=>location.reload()};r.readAsText(f)}}
 
+/* login screen: allow setting the phone up again from a new setup file */
+const _showGate=showGate;showGate=function(raw){_showGate(raw);const box=$('gate').querySelector('.box');if(!box)return;const p=document.createElement('p');p.style.cssText='margin:14px 0 0;font-size:13.5px;border-top:1px solid var(--ln);padding-top:10px';p.innerHTML='Got a <b>new setup file</b> from the admin? <a href="#" id="gnew">Set up this phone again</a>';box.appendChild(p);
+ $('gnew').onclick=e=>{e.preventDefault();dlg('Set up this phone again','This replaces <b>everything on this phone</b> with the new setup file. Customers entered here that were <b>not yet sent to the office</b> will be lost.<br><br>If you can still log in, first log in and tap <b>☰ More → 📤 Send to office</b>.','',[['Choose the new setup file',()=>{dclose();firstRun()}],['Cancel',dclose,'o']])}};
 (function boot(){if(!window.crypto||!crypto.subtle){document.body.innerHTML='<div style="padding:20px;font:16px system-ui">This page must be opened from its https address (not as a downloaded file). Ask your admin for the link.</div>';return}
  const raw=loadRaw();if(raw&&raw.enc===1){showGate(raw);return}firstRun()})();
 
