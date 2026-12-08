@@ -220,7 +220,7 @@ function parseLoc(t){t=String(t||'').trim();let m=/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+
 /* ================= Customer Entry — mobile (lite) =================
    Same data, login and file format as the full Customer Entry app.
    Set up only from the admin's setup file; customers made here are sent to the office as a backup file and merged there. */
-const LAPPV='08 Dec 2026 · photos';
+const LAPPV='08 Dec 2026 · fingerprint';
 const LBK='solar-ce-lite-lastbk';
 let VIEW='list',CUR='',FD=null,FEDIT='';
 const lastBkAt=()=>{try{return localStorage.getItem(LBK)||''}catch(_){return ''}};
@@ -307,7 +307,7 @@ async function phAdd(files){const dir=$('phdir').value;for(const f of files){if(
 async function phLoadForm(cid){PH={add:[],del:new Set(),have:[]};if(!cid)return drawPhForm();try{const L=await phOf(cid);for(const r of L){try{r.url=toURL(await openB(r.th))}catch(_){r.url=''}}PH.have=L}catch(_){}drawPhForm()}
 async function commitPhotos(cid){try{for(const id of PH.del)await phDel(id);for(const id of (PH.chg||[])){const r=PH.have.find(x=>x.id===id);if(r&&!PH.del.has(id)){const {url,...rec}=r;await phPut(rec)}}for(const a of PH.add)await phPut({id:a.id,cid,dir:a.dir,at:now(),by:ME?ME.u:'',dev:devCode(),w:a.w,h:a.h,kb:a.kb,sent:'',img:await sealB(a.big),th:await sealB(a.th)});
  if(PH.add.length||PH.del.size)addLog('edit',cid,[['photos',String(PH.have.length),String(phCount())]],'Site photos: '+PH.add.length+' added, '+PH.del.size+' removed')}catch(e){toast('Photos could not be saved: '+(e.message||e))}PH={add:[],del:new Set(),have:[]}}
-const phName=(c,r,i)=>String((c&&(c.suiteId||c.id))||r.cid).replace(/[^A-Za-z0-9-]/g,'')+'_'+String(i+1).padStart(2,'0')+'_'+dirL(r.dir).replace(/[^A-Za-z]+/g,'-').replace(/^-|-$/g,'')+'.jpg';
+const phName=(c,r,i)=>String((c&&(c.suiteId||c.id))||r.cid).replace(/[^A-Za-z0-9-]/g,'')+'_'+dirL(r.dir).replace(/[^A-Za-z]+/g,'-').replace(/^-|-$/g,'')+'_'+String(r.id).replace(/[^A-Za-z0-9]/g,'').slice(-8)+'.jpg';
 async function sendPhotos(list,label){if(!list.length)return toast('No photos to send.');const files=[];const byC={};
  for(const r of list){const c=S.cust.find(x=>x.id===r.cid);byC[r.cid]=(byC[r.cid]||0);try{files.push(new File([await openB(r.img)],phName(c,r,byC[r.cid]++),{type:'image/jpeg'}))}catch(_){}}
  if(!files.length)return toast('Could not open the photos. Log in again.');let how='';
@@ -349,7 +349,7 @@ function saveForm(force){readForm();const d={...FD};['pan','ifsc','gstin'].forEa
 function vMore(){const l=lastBkAt();return '<div class="card"><h2>Send to office</h2><p style="margin-top:0">Makes one file with all customers on this phone. Send it to the office on WhatsApp or email; the admin merges it into the main Customer Entry.</p>'
  +(l?'<p class="mu">Last file made '+esc(fmtT(l))+'.</p>':'<p class="mu">No file sent yet.</p>')+(can('backup')?'<button class="btn w" id="mbk">📤 Send to office (backup file)</button>':'<p class="mu">Your user cannot make the file.</p>')+'</div>'
  +'<div class="card"><h2>Update from the office</h2><p style="margin-top:0">The admin sends an <b>update file</b> (name starts with <b>customer-entry-UPDATE-</b>). It brings the Suite numbers (CUS-…), changes made in the office, settings and users. Your newer changes on this phone are kept.</p>'+(S.mergedAt&&Object.keys(S.mergedAt).length?'<p class="mu">Last update: '+esc(fmtT(Object.values(S.mergedAt).sort().pop()))+'</p>':'')+'<label class="btn o w" style="margin:0">📥 Load update from the office<input id="mup" type="file" accept=".json,application/json" hidden></label></div>'
- +'<div class="card"><h2>📷 Site photos</h2><div id="mph"><p class="mu" style="margin:0">Loading…</p></div></div>'+'<div class="card"><h2>This phone</h2><div class="kv"><div><small>Computer code</small>'+esc(devCode())+'</div><div><small>User</small>'+esc((ME.name||ME.u)+' ('+(ROLES[ME.role]||ME.role)+')')+'</div><div><small>Customers</small>'+S.cust.length+'</div><div><small>App version</small>'+esc(LAPPV)+'</div></div>'
+ +'<div class="card"><h2>📷 Site photos</h2><div id="mph"><p class="mu" style="margin:0">Loading…</p></div></div>'+'<div class="card"><h2>👆 Fingerprint unlock</h2>'+(bioGet()&&bioGet().u===ME.u?'<p style="margin-top:0">On. When the app opens, it asks for your fingerprint instead of the password. The password is not stored on the phone.</p><button class="btn o w" id="mbio0">Turn off fingerprint unlock</button>':'<p style="margin-top:0">Open the app with your fingerprint (or the phone screen lock) instead of typing the password each time. Only <b>'+esc(ME.name||ME.u)+'</b> on this phone. The password is still needed if the phone is set up again.</p><button class="btn w" id="mbio1">Turn on fingerprint unlock</button>')+'</div>'+'<div class="card"><h2>This phone</h2><div class="kv"><div><small>Computer code</small>'+esc(devCode())+'</div><div><small>User</small>'+esc((ME.name||ME.u)+' ('+(ROLES[ME.role]||ME.role)+')')+'</div><div><small>Customers</small>'+S.cust.length+'</div><div><small>App version</small>'+esc(LAPPV)+'</div></div>'
  +'<p class="mu" style="font-size:13px">Data is kept only in this browser on this phone. Do not clear the browser data; send the file to the office regularly.</p><button class="btn o w" id="mlo">Log out</button></div>'}
 
 /* ---------- send to office: same file format as the full app's “Make backup file for merging” ---------- */
@@ -366,7 +366,7 @@ function wire(){
  if(VIEW==='form'&&$('phl')){if(!PH.cid||PH.cid!==(FEDIT||'*new*')){phLoadForm(FEDIT).then(()=>{PH.cid=FEDIT||'*new*'})}else drawPhForm();
   ['phcam','phgal'].forEach(k=>{const e=$(k);if(e)e.onchange=()=>{const f=[...e.files];e.value='';if(f.length)phAdd(f)}})}
  if(VIEW==='view'){const c=S.cust.find(x=>x.id===CUR);if(c)drawPhView(c)}
- if(VIEW==='more')drawPhMore();
+ if(VIEW==='more'){drawPhMore();if($('mbio1'))$('mbio1').onclick=bioOn;if($('mbio0'))$('mbio0').onclick=bioOff}
  if($('q'))$('q').oninput=e=>{find=e.target.value;const p=e.target.selectionStart;render();const q=$('q');q.focus();try{q.setSelectionRange(p,p)}catch(_){}};
  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CUR=b.dataset.c;VIEW='view';render()});
  if($('ved'))$('ved').onclick=()=>editC(CUR);if($('vbk'))$('vbk').onclick=()=>{VIEW='list';render()};
@@ -393,6 +393,31 @@ function firstRun(){const g=$('gate');g.hidden=false;
 /* login screen: allow setting the phone up again from a new setup file */
 const _showGate=showGate;showGate=function(raw){_showGate(raw);const box=$('gate').querySelector('.box');if(!box)return;const p=document.createElement('p');p.style.cssText='margin:14px 0 0;font-size:13.5px;border-top:1px solid var(--ln);padding-top:10px';p.innerHTML='Got a <b>new setup file</b> from the admin? <a href="#" id="gnew">Set up this phone again</a>';box.appendChild(p);
  $('gnew').onclick=e=>{e.preventDefault();dlg('Set up this phone again','This replaces <b>everything on this phone</b> with the new setup file. Customers entered here that were <b>not yet sent to the office</b> will be lost.<br><br>If you can still log in, first log in and tap <b>☰ More → 📤 Send to office</b>.','',[['Choose the new setup file',()=>{dclose();firstRun()}],['Cancel',dclose,'o']])}};
+
+/* ---------- fingerprint unlock (passkey + PRF): the data key is locked with a secret that only this phone's fingerprint / screen lock can release. The password is never stored. ---------- */
+const BIOK='ce-bio-v1';
+const bioGet=()=>{try{return JSON.parse(localStorage.getItem(BIOK)||'null')}catch(_){return null}};
+const bioSet=o=>{try{if(o)localStorage.setItem(BIOK,JSON.stringify(o));else localStorage.removeItem(BIOK)}catch(_){}};
+const bioOK=()=>!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext);
+const prfKey=out=>crypto.subtle.importKey('raw',new Uint8Array(out).slice(0,32),'AES-GCM',false,['encrypt','decrypt']);
+async function bioAssert(credId,salt){const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub64(credId)}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:ub64(salt)}}}}});
+ const r=a&&a.getClientExtensionResults?a.getClientExtensionResults():{},o=r.prf&&r.prf.results&&r.prf.results.first;if(!o)throw new Error('noprf');return prfKey(o)}
+async function bioOn(){if(!bioOK())return toast('This browser cannot use the fingerprint here. Open the app from its https address in Chrome.');if(!DK||!ME)return;
+ try{const salt=b64(rnd(32));const c=await navigator.credentials.create({publicKey:{rp:{name:'Customer Entry'},user:{id:rnd(16),name:ME.u+' · '+devCode(),displayName:(ME.name||ME.u)+' · Customer Entry'},challenge:rnd(32),pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,extensions:{prf:{eval:{first:ub64(salt)}}}}});
+  const credId=b64(c.rawId),ex=c.getClientExtensionResults?c.getClientExtensionResults():{};if(ex.prf&&ex.prf.enabled===false)throw new Error('noprf');
+  const f=ex.prf&&ex.prf.results&&ex.prf.results.first,key=f?await prfKey(f):await bioAssert(credId,salt);
+  bioSet({u:ME.u,dev:devCode(),credId,salt,w:await aenc(key,DK),at:now()});addLog('edit','',[],'Fingerprint unlock turned on');save();toast('Fingerprint unlock is on.');render()}
+ catch(e){if(e&&e.name==='NotAllowedError')return toast('Cancelled.');toast(e&&e.message==='noprf'?'This phone or browser cannot unlock data with the fingerprint. Update Chrome, or let Chrome save the password instead.':'Could not turn on fingerprint unlock: '+((e&&e.message)||e))}}
+function bioOff(){bioSet(null);addLog('edit','',[],'Fingerprint unlock turned off');save();toast('Fingerprint unlock is off. Log in with the password.');render()}
+async function bioUnlock(raw){const b=bioGet();if(!b)throw new Error('Fingerprint unlock is not set up.');let dk=null;
+ try{dk=await adec(await bioAssert(b.credId,b.salt),b.w)}catch(e){if(e&&e.name==='NotAllowedError')throw new Error('Fingerprint cancelled. Try again, or log in with the password.');throw new Error('Fingerprint unlock did not work. Log in with the password, then turn it on again in ☰ More.')}
+ let data=null;try{data=JSON.parse(dec.decode(await adec(await dkKey(dk),raw.data)))}catch(_){bioSet(null);throw new Error('This phone was set up again. Log in with the password and turn fingerprint unlock on again.')}
+ S=data;fixS();const me=S.users.find(y=>y.u===b.u);if(!me||me.on===false){S=DEF();bioSet(null);throw new Error('This user is switched off. Ask the admin.')}
+ SEC=migrateSec(raw.sec);DK=dk;ME={...me};addLog('login','',[],'fingerprint');save()}
+{const _sg2=showGate;showGate=function(raw){_sg2(raw);const b=bioGet(),box=$('gate').querySelector('.box');if(!b||!box||!bioOK())return;
+ const d=document.createElement('div');d.innerHTML='<button class="btn" id="gbio" type="button" style="width:100%;margin:4px 0 8px">👆 Unlock with fingerprint ('+esc(b.u)+')</button><p class="mu" style="margin:0 0 4px;font-size:13px;text-align:center">or log in with the password</p>';const h=box.querySelector('h2+p');if(h)h.after(d);else box.prepend(d);
+ if($('gu'))$('gu').value=b.u;
+ const go=async()=>{$('gbio').disabled=true;$('ge').textContent='';try{await bioUnlock(raw);const g=$('gate');g.hidden=true;g.innerHTML='';start()}catch(e){$('ge').textContent=e.message;$('gbio').disabled=false}};$('gbio').onclick=go;setTimeout(()=>{if($('gbio')&&!$('gbio').disabled)go()},400)}}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 (function boot(){if(!window.crypto||!crypto.subtle){document.body.innerHTML='<div style="padding:20px;font:16px system-ui">This page must be opened from its https address (not as a downloaded file). Ask your admin for the link.</div>';return}
  const raw=loadRaw();if(raw&&raw.enc===1){showGate(raw);return}firstRun()})();
