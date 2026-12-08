@@ -43,6 +43,13 @@ details.sec>summary::after{content:'▾'}details.sec[open]>summary::after{conten
 .search{position:sticky;top:58px;z-index:4;background:var(--bg);padding:4px 0 8px}
 [hidden]{display:none!important}
 #dlg{z-index:40}
+.phg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0}
+.ph{position:relative;border:1px solid var(--ln);border-radius:10px;overflow:hidden;background:#eef2f5;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.ph img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.ph span{display:block;font-size:12px;padding:3px 6px;background:#fff}
+.ph .x{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:30px;padding:0;text-align:center}
+.ph .ok{position:absolute;top:4px;left:4px;font-size:11px;background:var(--ok);color:#fff;border-radius:6px;padding:1px 5px}
+.big{display:block;max-width:100%;max-height:65vh;margin:0 auto;border-radius:8px}
 </style></head><body>
 <header><div><b id="ttl">Customer Entry</b><div id="co" class="sub"></div></div><span class="sp"></span><span id="who" class="sub"></span></header>
 <div id="ban"></div><main id="main"></main>
@@ -213,7 +220,7 @@ function parseLoc(t){t=String(t||'').trim();let m=/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+
 /* ================= Customer Entry — mobile (lite) =================
    Same data, login and file format as the full Customer Entry app.
    Set up only from the admin's setup file; customers made here are sent to the office as a backup file and merged there. */
-const LAPPV='03 Dec 2026';
+const LAPPV='08 Dec 2026 · photos';
 const LBK='solar-ce-lite-lastbk';
 let VIEW='list',CUR='',FD=null,FEDIT='';
 const lastBkAt=()=>{try{return localStorage.getItem(LBK)||''}catch(_){return ''}};
@@ -253,12 +260,12 @@ function vView(){const c=S.cust.find(x=>x.id===CUR);if(!c){VIEW='list';return vL
   +(c.phone?'<div class="row" style="margin-top:12px"><a class="btn o sm" href="tel:'+esc(digits(c.phone))+'">📞 Call</a><a class="btn o sm" href="https://wa.me/91'+esc(last10(c.phone))+'" target="_blank" rel="noopener">WhatsApp</a></div>':'')
   +(closedLock(c.id)?'<p class="mu" style="margin:10px 0 0">🔒 Closed customer — only an admin can change it.</p>':'')+'</div>'
   +GROUPS.map(g=>{const rows=fieldsOf(g).map(f=>[f[1],val(f[0])]).filter(r=>r[1]!=='');return rows.length?'<details class="sec"'+(g==='Identity'?' open':'')+'><summary>'+esc(g)+'</summary><div class="kv">'+rows.map(r=>'<div><small>'+esc(r[0])+'</small>'+esc(r[1])+'</div>').join('')+'</div></details>':''}).join('')
-  +'<p class="mu" style="font-size:13px">Added '+esc(c.date||'')+(c.upd?' · last change '+esc(fmtT(c.upd)):'')+'</p>'
+  +'<div class="card"><h2>📷 Site photos</h2><div id="vph"><p class="mu" style="margin:0">Loading…</p></div></div>'+'<p class="mu" style="font-size:13px">Added '+esc(c.date||'')+(c.upd?' · last change '+esc(fmtT(c.upd)):'')+'</p>'
   +'<div class="sticky row">'+(canEditC(c)?'<button class="btn" id="ved">✏️ Edit</button>':'')+'<button class="btn o" id="vbk">← Back</button></div>'}
 
 /* ---------- form ---------- */
-function newC(){FD=blankC();FD.state=S.set.defState||'';FEDIT='';VIEW='form';render()}
-function editC(id){const c=S.cust.find(x=>x.id===id);if(!c||!canEditC(c))return toast('This customer cannot be changed here.');FD={...blankC(),...JSON.parse(JSON.stringify(c))};FEDIT=id;VIEW='form';render()}
+function newC(){PH={add:[],del:new Set(),have:[]};FD=blankC();FD.state=S.set.defState||'';FEDIT='';VIEW='form';render()}
+function editC(id){PH={add:[],del:new Set(),have:[]};const c=S.cust.find(x=>x.id===id);if(!c||!canEditC(c))return toast('This customer cannot be changed here.');FD={...blankC(),...JSON.parse(JSON.stringify(c))};FEDIT=id;VIEW='form';render()}
 function inp(f){const [k,l,t,,o]=f,v=FD[k]??'',req=k==='name'||k==='phone';
  const lab='<label for="f_'+k+'">'+esc(l)+(req?' *':'')+'</label>';
  if(t==='s')return lab+'<select id="f_'+k+'" data-k="'+k+'">'+(o||[]).map(x=>{const val=Array.isArray(x)?x[0]:x,tx=Array.isArray(x)?x[1]:x;return '<option value="'+esc(val)+'"'+(String(v)===String(val)?' selected':'')+'>'+esc(tx)+'</option>'}).join('')+'</select>';
@@ -267,8 +274,60 @@ function inp(f){const [k,l,t,,o]=f,v=FD[k]??'',req=k==='name'||k==='phone';
  const im=/phone/.test(k)?' type="tel" inputmode="tel"':k==='email'?' type="email" inputmode="email"':(k==='pin'||k==='aadhaar'||k==='bankAcc')?' inputmode="numeric"':t==='n'?' type="number" inputmode="decimal" step="any"':'';
  const up=(k==='pan'||k==='ifsc'||k==='gstin')?' autocapitalize="characters"':'';
  return lab+'<input id="f_'+k+'" data-k="'+k+'"'+im+up+' value="'+esc(v)+'" autocomplete="off">'}
+
+/* ---------- site photos: kept on this phone in IndexedDB (encrypted with the data key), sent to the office as JPEG files ---------- */
+const PHMAX=8,PHDIRS=[['N','From North'],['S','From South'],['E','From East'],['W','From West'],['NE','North-East corner'],['NW','North-West corner'],['SE','South-East corner'],['SW','South-West corner'],['TOP','Whole roof / from above'],['OTH','Other']];
+const dirL=k=>(PHDIRS.find(d=>d[0]===k)||['',k||'Other'])[1];
+let PH={add:[],del:new Set(),have:[]};
+const phDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('ce-photos',1);r.onupgradeneeded=()=>{const s=r.result.createObjectStore('p',{keyPath:'id'});s.createIndex('cid','cid')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function phTx(mode,fn){const db=await phDB();return new Promise((ok,no)=>{const t=db.transaction('p',mode),s=t.objectStore('p');let out;Promise.resolve(fn(s,v=>out=v)).catch(no);t.oncomplete=()=>{db.close();ok(out)};t.onerror=()=>{db.close();no(t.error)}})}
+const phOf=cid=>phTx('readonly',(s,set)=>{const r=s.index('cid').getAll(cid);r.onsuccess=()=>set((r.result||[]).sort((a,b)=>String(a.at).localeCompare(String(b.at))))});
+const phAll=()=>phTx('readonly',(s,set)=>{const r=s.getAll();r.onsuccess=()=>set(r.result||[])});
+const phPut=rec=>phTx('readwrite',s=>{s.put(rec)});
+const phDel=id=>phTx('readwrite',s=>{s.delete(id)});
+async function sealB(bytes){return (SEC&&DK)?{e:1,...await aenc(await dkKey(DK),bytes)}:{e:0,b:b64(bytes)}}
+async function openB(o){if(!o)return null;if(o.e){if(!DK)throw new Error('locked');return adec(await dkKey(DK),o)}return ub64(o.b)}
+const toURL=bytes=>'data:image/jpeg;base64,'+b64(bytes);
+async function shrink(file,max,q){let bm=null;try{bm=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(_){bm=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error('This is not a picture the phone can read.'));im.src=URL.createObjectURL(file)})}
+ const w0=bm.width||bm.naturalWidth,h0=bm.height||bm.naturalHeight,k=Math.min(1,max/Math.max(w0,h0)),w=Math.round(w0*k),hh=Math.round(h0*k);const cv=document.createElement('canvas');cv.width=w;cv.height=hh;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,hh);x.drawImage(bm,0,0,w,hh);
+ const bl=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',q));return {bytes:new Uint8Array(await bl.arrayBuffer()),w,h:hh}}
+function photoTools(){return '<div style="border-top:1px solid var(--ln);margin-top:14px;padding-top:10px"><h3>📷 Site photos</h3><p class="mu" style="font-size:14px;margin:4px 0 0">Take 4–5 photos of the roof from different sides. Choose the side first, then take the photo. Big photos are made smaller automatically (usually 100–300 KB, instead of 3–8 MB).</p>'
+ +'<label for="phdir">This photo is taken</label><select id="phdir">'+PHDIRS.map(d=>'<option value="'+d[0]+'">'+esc(d[1])+'</option>').join('')+'</select>'
+ +'<div class="row" style="margin-top:8px"><label class="btn o" style="margin:0;color:var(--b)">📷 Camera<input id="phcam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn o" style="margin:0;color:var(--b)">🖼 Gallery<input id="phgal" type="file" accept="image/*" multiple hidden></label></div>'
+ +'<p class="mu" id="phmsg" style="font-size:13px;margin:6px 0 0"></p><div class="phg" id="phl"></div></div>'}
+function phCount(){return PH.have.filter(r=>!PH.del.has(r.id)).length+PH.add.length}
+function drawPhForm(){const l=$('phl');if(!l)return;const it=[...PH.have.filter(r=>!PH.del.has(r.id)).map(r=>({id:r.id,dir:r.dir,url:r.url,sent:r.sent})),...PH.add.map(a=>({id:a.id,dir:a.dir,url:a.url,kb:a.kb}))];
+ l.innerHTML=it.map(x=>'<div class="ph"><img src="'+x.url+'" alt="'+esc(dirL(x.dir))+'">'+'<select data-phd="'+esc(x.id)+'" aria-label="Side" style="margin:0;border:0;border-radius:0;padding:4px;font-size:12px">'+PHDIRS.map(d=>'<option value="'+d[0]+'"'+(d[0]===x.dir?' selected':'')+'>'+esc(d[1])+'</option>').join('')+'</select>'+(x.kb?'<span>'+x.kb+' KB</span>':'')+''+(x.sent?'<i class="ok">sent</i>':'')+'<button type="button" class="x" data-phx="'+esc(x.id)+'" aria-label="Remove photo">✕</button></div>').join('');
+ l.querySelectorAll('[data-phd]').forEach(s=>s.onchange=()=>{const id=s.dataset.phd,a=PH.add.find(x=>x.id===id);if(a)a.dir=s.value;else{const r=PH.have.find(x=>x.id===id);if(r){r.dir=s.value;(PH.chg=PH.chg||new Set()).add(id)}}drawPhForm()});
+ l.querySelectorAll('[data-phx]').forEach(b=>b.onclick=()=>{const id=b.dataset.phx;if(!confirm('Remove this photo?'))return;const a=PH.add.findIndex(x=>x.id===id);if(a>=0)PH.add.splice(a,1);else PH.del.add(id);drawPhForm()});
+ const n=phCount(),dirs=new Set([...PH.have.filter(r=>!PH.del.has(r.id)).map(r=>r.dir),...PH.add.map(a=>a.dir)]);$('phmsg').textContent=n?n+' photo'+(n>1?'s':'')+' ('+[...dirs].map(dirL).join(', ')+'). They are saved when you press Save.':'No photos yet.'}
+async function phAdd(files){const dir=$('phdir').value;for(const f of files){if(phCount()>=PHMAX){toast('Up to '+PHMAX+' photos per customer.');break}
+  $('phmsg').textContent='Making the photo smaller…';try{const big=await shrink(f,1280,.7),th=await shrink(f,240,.6);const id=devCode()+'-'+Date.now().toString(36)+'-'+b64(rnd(3)).replace(/[^A-Za-z0-9]/g,'x');PH.add.push({id,dir,big:big.bytes,th:th.bytes,url:toURL(th.bytes),kb:Math.round(big.bytes.length/1024),w:big.w,h:big.h,orig:Math.round(f.size/1024)})}catch(e){toast(e.message||'Could not read the photo.')}}
+ drawPhForm();const i=PHDIRS.findIndex(d=>d[0]===dir);if(i>=0&&i<3)$('phdir').selectedIndex=i+1}
+async function phLoadForm(cid){PH={add:[],del:new Set(),have:[]};if(!cid)return drawPhForm();try{const L=await phOf(cid);for(const r of L){try{r.url=toURL(await openB(r.th))}catch(_){r.url=''}}PH.have=L}catch(_){}drawPhForm()}
+async function commitPhotos(cid){try{for(const id of PH.del)await phDel(id);for(const id of (PH.chg||[])){const r=PH.have.find(x=>x.id===id);if(r&&!PH.del.has(id)){const {url,...rec}=r;await phPut(rec)}}for(const a of PH.add)await phPut({id:a.id,cid,dir:a.dir,at:now(),by:ME?ME.u:'',dev:devCode(),w:a.w,h:a.h,kb:a.kb,sent:'',img:await sealB(a.big),th:await sealB(a.th)});
+ if(PH.add.length||PH.del.size)addLog('edit',cid,[['photos',String(PH.have.length),String(phCount())]],'Site photos: '+PH.add.length+' added, '+PH.del.size+' removed')}catch(e){toast('Photos could not be saved: '+(e.message||e))}PH={add:[],del:new Set(),have:[]}}
+const phName=(c,r,i)=>String((c&&(c.suiteId||c.id))||r.cid).replace(/[^A-Za-z0-9-]/g,'')+'_'+String(i+1).padStart(2,'0')+'_'+dirL(r.dir).replace(/[^A-Za-z]+/g,'-').replace(/^-|-$/g,'')+'.jpg';
+async function sendPhotos(list,label){if(!list.length)return toast('No photos to send.');const files=[];const byC={};
+ for(const r of list){const c=S.cust.find(x=>x.id===r.cid);byC[r.cid]=(byC[r.cid]||0);try{files.push(new File([await openB(r.img)],phName(c,r,byC[r.cid]++),{type:'image/jpeg'}))}catch(_){}}
+ if(!files.length)return toast('Could not open the photos. Log in again.');let how='';
+ try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:label,text:label});how='shared'}}catch(e){if(e&&e.name==='AbortError')return}
+ if(!how){for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();await new Promise(r=>setTimeout(r,300));URL.revokeObjectURL(a.href);a.remove()}how='downloaded'}
+ const t=now();for(const r of list){r.sent=t;await phPut(r)}addLog('export','',[],files.length+' site photo(s) '+how+': '+label);save();toast(how==='shared'?files.length+' photo(s) shared. Make sure they reached the office.':files.length+' photo(s) saved in Downloads.');render()}
+async function drawPhView(c){const box=$('vph');if(!box)return;let L=[];try{L=await phOf(c.id)}catch(_){}
+ if(!L.length){box.innerHTML='<p class="mu" style="margin:0">No site photos.'+(canEditC(c)?' Press Edit → Site location to add them.':'')+'</p>';return}
+ const urls=[];for(const r of L){try{urls.push(toURL(await openB(r.th)))}catch(_){urls.push('')}}const un=L.filter(r=>!r.sent);
+ box.innerHTML='<div class="phg">'+L.map((r,i)=>'<button type="button" class="ph" data-phv="'+i+'"><img src="'+urls[i]+'" alt="'+esc(dirL(r.dir))+'"><span>'+esc(dirL(r.dir))+'</span>'+(r.sent?'<i class="ok">sent</i>':'')+'</button>').join('')+'</div>'
+  +(can('backup')?'<div class="row"><button class="btn sm" id="vphs">📤 Send '+(un.length?un.length+' new photo'+(un.length>1?'s':''):'photos again')+' to office</button></div>':'');
+ box.querySelectorAll('[data-phv]').forEach(b=>b.onclick=async()=>{const r=L[+b.dataset.phv];let u='';try{u=toURL(await openB(r.img))}catch(_){return toast('Could not open the photo.')}
+  const bt=[['Close',dclose,'o']];if(canEditC(c))bt.unshift(['Delete',async()=>{if(!confirm('Delete this photo?'))return;await phDel(r.id);addLog('edit',c.id,[['photos',String(L.length),String(L.length-1)]],'Site photo deleted ('+dirL(r.dir)+')');save();dclose();render()},'o']);
+  dlg(dirL(r.dir),esc(fmtT(r.at))+' · '+esc(r.kb||'')+' KB'+(r.sent?' · sent '+esc(fmtT(r.sent)):' · not sent yet'),'<img class="big" src="'+u+'" alt="">',bt)});
+ if($('vphs'))$('vphs').onclick=()=>sendPhotos(un.length?un:L,'Site photos '+(c.suiteId||c.id))}
+async function drawPhMore(){const box=$('mph');if(!box)return;let L=[];try{L=await phAll()}catch(_){}const un=L.filter(r=>!r.sent&&S.cust.some(c=>c.id===r.cid));
+ box.innerHTML='<p style="margin-top:0">'+L.length+' photo'+(L.length===1?'':'s')+' on this phone, <b>'+un.length+'</b> not sent to the office yet. Photos go as normal JPEG files named with the customer ID and side (no name or mobile).</p>'+(can('backup')&&un.length?'<button class="btn w" id="mphs">📤 Send '+un.length+' new photo'+(un.length>1?'s':'')+' to office</button>':'');
+ if($('mphs'))$('mphs').onclick=()=>sendPhotos(un,'Site photos '+today())}
 function vForm(){return '<div class="row" style="align-items:center;margin-bottom:10px"><h2 style="margin:0;flex:1">'+(FEDIT?'Edit '+esc(FEDIT):'New customer')+'</h2><button class="btn o sm" id="fcx">✕ Close</button></div>'
- +GROUPS.map((g,i)=>'<details class="sec"'+(i<2?' open':'')+'><summary>'+esc(g)+'</summary>'+(g==='Site location'?siteTools():'')+fieldsOf(g).map(inp).join('')+'</details>').join('')
+ +GROUPS.map((g,i)=>'<details class="sec"'+(i<2?' open':'')+'><summary>'+esc(g)+'</summary>'+(g==='Site location'?siteTools():'')+fieldsOf(g).map(inp).join('')+(g==='Site location'?photoTools():'')+'</details>').join('')
  +'<div id="fmsg"></div><p class="err" id="fe"></p><div class="sticky row"><button class="btn" id="fsv">💾 Save</button><button class="btn o" id="fcx2">Cancel</button></div>'}
 function siteTools(){const has=FD.siteLat&&FD.siteLng;return '<p class="mu" style="font-size:14px;margin:0 0 8px">Stand on the roof (or as close to it as you can) and tap the button. The office gets the exact location for the structure design.</p><button class="btn w" id="flgeo" type="button">📍 Use this phone’s location</button><p class="mu" id="flmsg" style="font-size:13px;margin:6px 0 0"></p>'
  +'<label>Or paste a Google Maps link / coordinates<span style="display:flex;gap:6px"><input id="flpaste" placeholder="e.g. 21.1702, 72.8311" autocomplete="off"><button class="btn o sm" id="flread" type="button">Read</button></span></label>'
@@ -282,15 +341,15 @@ function saveForm(force){readForm();const d={...FD};['pan','ifsc','gstin'].forEa
   const nc=nameCheck(d);
   const warn=[];if(dup)warn.push('The mobile number is already used for <b>'+esc(dup.id+' · '+dup.name)+'</b>.');if(nc.diff.length)warn.push('Names on the documents do not match:<br>'+nc.diff.map(esc).join('<br>'));
   if(warn.length)return dlg('Please check',warn.join('<br><br>'),'',[['Save anyway',()=>{dclose();saveForm(true)}],['Go back',dclose,'o']])}
- let c;if(FEDIT){c=S.cust.find(x=>x.id===FEDIT);if(!c||closedLock(c.id))return toast('This customer cannot be changed here.');const n=applyChange(c,d,'edit','from mobile');if(!n){toast('Nothing changed.');FD=null;VIEW='view';CUR=FEDIT;FEDIT='';render();return}}
+ let c;if(FEDIT){c=S.cust.find(x=>x.id===FEDIT);if(!c||closedLock(c.id))return toast('This customer cannot be changed here.');const n=applyChange(c,d,'edit','from mobile');if(!n){const pc=PH.add.length+PH.del.size+(PH.chg?PH.chg.size:0),cid=FEDIT;if(pc)commitPhotos(cid).then(()=>{save();if(VIEW==='view'&&CUR===cid)render()});toast(pc?'Photos saved.':'Nothing changed.');FD=null;VIEW='view';CUR=FEDIT;FEDIT='';render();return}}
  else{const id=nextId();c=Object.assign(blankC(),{id,date:today(),by:ME.u,ft:{}});S.cust.push(c);applyChange(c,Object.assign({...c},d),'create','from mobile')}
- save();toast('Saved as '+c.id+'.');FD=null;FEDIT='';CUR=c.id;VIEW='view';render()}
+ if(PH.add.length||PH.del.size||(PH.chg&&PH.chg.size)){const cid=c.id;commitPhotos(cid).then(()=>{save();if(VIEW==='view'&&CUR===cid)render()})}save();toast('Saved as '+c.id+'.');FD=null;FEDIT='';CUR=c.id;VIEW='view';render()}
 
 /* ---------- more ---------- */
 function vMore(){const l=lastBkAt();return '<div class="card"><h2>Send to office</h2><p style="margin-top:0">Makes one file with all customers on this phone. Send it to the office on WhatsApp or email; the admin merges it into the main Customer Entry.</p>'
  +(l?'<p class="mu">Last file made '+esc(fmtT(l))+'.</p>':'<p class="mu">No file sent yet.</p>')+(can('backup')?'<button class="btn w" id="mbk">📤 Send to office (backup file)</button>':'<p class="mu">Your user cannot make the file.</p>')+'</div>'
  +'<div class="card"><h2>Update from the office</h2><p style="margin-top:0">The admin sends an <b>update file</b> (name starts with <b>customer-entry-UPDATE-</b>). It brings the Suite numbers (CUS-…), changes made in the office, settings and users. Your newer changes on this phone are kept.</p>'+(S.mergedAt&&Object.keys(S.mergedAt).length?'<p class="mu">Last update: '+esc(fmtT(Object.values(S.mergedAt).sort().pop()))+'</p>':'')+'<label class="btn o w" style="margin:0">📥 Load update from the office<input id="mup" type="file" accept=".json,application/json" hidden></label></div>'
- +'<div class="card"><h2>This phone</h2><div class="kv"><div><small>Computer code</small>'+esc(devCode())+'</div><div><small>User</small>'+esc((ME.name||ME.u)+' ('+(ROLES[ME.role]||ME.role)+')')+'</div><div><small>Customers</small>'+S.cust.length+'</div><div><small>App version</small>'+esc(LAPPV)+'</div></div>'
+ +'<div class="card"><h2>📷 Site photos</h2><div id="mph"><p class="mu" style="margin:0">Loading…</p></div></div>'+'<div class="card"><h2>This phone</h2><div class="kv"><div><small>Computer code</small>'+esc(devCode())+'</div><div><small>User</small>'+esc((ME.name||ME.u)+' ('+(ROLES[ME.role]||ME.role)+')')+'</div><div><small>Customers</small>'+S.cust.length+'</div><div><small>App version</small>'+esc(LAPPV)+'</div></div>'
  +'<p class="mu" style="font-size:13px">Data is kept only in this browser on this phone. Do not clear the browser data; send the file to the office regularly.</p><button class="btn o w" id="mlo">Log out</button></div>'}
 
 /* ---------- send to office: same file format as the full app's “Make backup file for merging” ---------- */
@@ -304,6 +363,10 @@ async function sendOffice(){if(!can('backup'))return toast('Your user cannot mak
  toast(how==='shared'?'File shared. Make sure it reached the office.':'File saved in Downloads: '+fname)}
 
 function wire(){
+ if(VIEW==='form'&&$('phl')){if(!PH.cid||PH.cid!==(FEDIT||'*new*')){phLoadForm(FEDIT).then(()=>{PH.cid=FEDIT||'*new*'})}else drawPhForm();
+  ['phcam','phgal'].forEach(k=>{const e=$(k);if(e)e.onchange=()=>{const f=[...e.files];e.value='';if(f.length)phAdd(f)}})}
+ if(VIEW==='view'){const c=S.cust.find(x=>x.id===CUR);if(c)drawPhView(c)}
+ if(VIEW==='more')drawPhMore();
  if($('q'))$('q').oninput=e=>{find=e.target.value;const p=e.target.selectionStart;render();const q=$('q');q.focus();try{q.setSelectionRange(p,p)}catch(_){}};
  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CUR=b.dataset.c;VIEW='view';render()});
  if($('ved'))$('ved').onclick=()=>editC(CUR);if($('vbk'))$('vbk').onclick=()=>{VIEW='list';render()};
